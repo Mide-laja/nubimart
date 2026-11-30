@@ -216,39 +216,27 @@ export function Header() {
               </Link>
             </div>
 
-            {/* Universal Search Bar with Category Dropdown Filter */}
-            <div className="hidden lg:flex flex-1 max-w-2xl mx-2">
+            {/* Clean, Modern Universal Search Bar */}
+            <div className="hidden lg:flex flex-1 max-w-xl mx-4">
               <form
                 onSubmit={handleSearch}
-                className="w-full flex items-center bg-slate-100/80 hover:bg-slate-100 dark:bg-[#1a2012] dark:hover:bg-[#1f2615] rounded-2xl border border-slate-200 dark:border-[#28321a] focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:bg-white dark:focus-within:bg-[#14190e] focus-within:ring-2 focus-within:ring-brand-600/15 transition-all overflow-hidden p-1"
+                className="w-full flex items-center bg-slate-100/90 hover:bg-slate-100 dark:bg-[#1a2012] dark:hover:bg-[#1f2615] rounded-2xl border border-slate-200 dark:border-[#28321a] focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:bg-white dark:focus-within:bg-[#14190e] focus-within:ring-2 focus-within:ring-brand-600/10 transition-all overflow-hidden p-1.5"
               >
-                {/* Category Dropdown Filter */}
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-slate-700 dark:text-slate-300 pl-3 pr-2 py-2 border-r border-slate-200 dark:border-[#28321a] focus:outline-none cursor-pointer max-w-[150px] truncate"
-                >
-                  {CORE_CATEGORIES.map((cat) => (
-                    <option key={cat.slug} value={cat.slug} className="text-navy-950 dark:text-slate-900 text-xs">
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-
+                <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 ml-3 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products, stores, artisan crafts, electronics, brands..."
-                  className="flex-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 focus:outline-none"
+                  placeholder="Search products, brands, or verified international stores..."
+                  className="flex-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-1.5 focus:outline-none"
                 />
 
                 <button
                   type="submit"
-                  className="p-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition-colors shrink-0 shadow-sm"
+                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition-colors shrink-0 shadow-xs"
                   aria-label="Search"
                 >
-                  <Search className="w-4 h-4" />
+                  Search
                 </button>
               </form>
             </div>
