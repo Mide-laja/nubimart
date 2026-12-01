@@ -140,27 +140,27 @@ export default async function HomePage() {
       {/* ========================================================= */}
       {/* 1. Hero Section (Exact Replica of WordPress Banner 46c1a50) */}
       {/* ========================================================= */}
-      <section className="relative min-h-[380px] sm:min-h-[480px] lg:min-h-[520px] flex items-center overflow-hidden bg-[#222222]">
+      <section className="relative min-h-[380px] sm:min-h-[480px] lg:min-h-[540px] flex items-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <Image
             src="/images/nubimart/banner.png"
             alt="Shop The World Across Different Countries"
             fill
             priority
-            quality={90}
+            unoptimized
             className="object-cover object-center"
           />
-          <div className="absolute inset-0 bg-[#222222]/50 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-black/15 pointer-events-none" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 w-full py-16 sm:py-20 lg:py-24">
-          <div className="w-full lg:w-[60%] space-y-5 text-center sm:text-left">
-            <h1 className="text-2xl sm:text-4xl lg:text-[56px] font-bold tracking-tight leading-[1.1] text-white uppercase drop-shadow-[0_0_10px_rgba(0,0,0,0.3)]">
+          <div className="w-full lg:max-w-3xl space-y-5 text-center sm:text-left">
+            <h1 className="text-2xl leading-snug sm:text-4xl sm:leading-tight lg:text-[52px] lg:leading-[1.22] font-bold tracking-normal text-white uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.4)]">
               SHOP THE WORLD <br />
               ACROSS DIFFERENT COUNTRIES
             </h1>
 
-            <p className="text-sm sm:text-base lg:text-[20px] text-white font-normal leading-relaxed drop-shadow-[0_0_10px_rgba(0,0,0,0.3)] max-w-xl mx-auto sm:mx-0">
+            <p className="text-sm leading-relaxed sm:text-base sm:leading-relaxed lg:text-[20px] lg:leading-[1.5] text-white font-normal drop-shadow-[0_2px_10px_rgba(0,0,0,0.4)] max-w-xl mx-auto sm:mx-0">
               Discover global stores, compare prices, and shop across continents
             </p>
 
