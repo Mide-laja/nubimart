@@ -32,7 +32,7 @@ export function Footer() {
   return (
     <footer className="bg-navy-950 text-slate-300 pt-16 pb-12 border-t border-navy-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* 1. Value Proposition 4-Card Strip (Matching Reference Site Top Footer) */}
+        {/* 1. Value Proposition 4-Card Strip (Matching WordPress Top Footer) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pb-12 border-b border-navy-800/80">
           <div className="flex items-start gap-4 p-4 rounded-2xl bg-navy-900/60 border border-navy-800/60">
             <div className="p-3 rounded-xl bg-navy-950 text-brand-400 border border-navy-800 shrink-0 shadow-inner">
@@ -41,7 +41,7 @@ export function Footer() {
             <div>
               <h4 className="text-sm font-bold text-white tracking-tight">Worldwide Delivery</h4>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Direct cross-border shipping across 38 countries with DHL, UPS & express air cargo.
+                Across all countries and regions worldwide
               </p>
             </div>
           </div>
@@ -53,7 +53,7 @@ export function Footer() {
             <div>
               <h4 className="text-sm font-bold text-white tracking-tight">Secure Payment</h4>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                100% Escrow Protection. Funds released to sellers only after carrier delivery confirmation.
+                Pay with popular and secure payment methods
               </p>
             </div>
           </div>
@@ -63,9 +63,9 @@ export function Footer() {
               <RotateCcw className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-white tracking-tight">14-Day Return Policy</h4>
+              <h4 className="text-sm font-bold text-white tracking-tight">14-day Return Policy</h4>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Hassle-free international return and exchange window on all eligible purchases.
+                Return requests must be made within 7–14 days
               </p>
             </div>
           </div>
@@ -77,7 +77,7 @@ export function Footer() {
             <div>
               <h4 className="text-sm font-bold text-white tracking-tight">24/7 Help Center</h4>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Dedicated concierge support for international buyers, merchants and enterprise clients.
+                We&apos;ll respond to you within 24 hours
               </p>
             </div>
           </div>

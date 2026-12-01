@@ -216,27 +216,27 @@ export function Header() {
               </Link>
             </div>
 
-            {/* Clean, Modern Universal Search Bar */}
+            {/* Clean WordPress-Matched Search Bar */}
             <div className="hidden lg:flex flex-1 max-w-xl mx-4">
               <form
                 onSubmit={handleSearch}
-                className="w-full flex items-center bg-slate-100/90 hover:bg-slate-100 dark:bg-[#1a2012] dark:hover:bg-[#1f2615] rounded-2xl border border-slate-200 dark:border-[#28321a] focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:bg-white dark:focus-within:bg-[#14190e] focus-within:ring-2 focus-within:ring-brand-600/10 transition-all overflow-hidden p-1.5"
+                className="w-full flex items-center bg-white dark:bg-[#1a2012] rounded-full border border-[#E8E8E8] dark:border-[#28321a] focus-within:border-brand-600 dark:focus-within:border-brand-500 transition-all overflow-hidden p-1 shadow-2xs"
               >
-                <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 ml-3 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products, brands, or verified international stores..."
-                  className="flex-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-1.5 focus:outline-none"
+                  placeholder="Search Nubimart..."
+                  className="flex-1 bg-transparent text-xs sm:text-sm text-[#333333] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 px-4 py-1.5 focus:outline-none"
                 />
 
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition-colors shrink-0 shadow-xs"
+                  className="px-5 py-2 bg-brand-600 hover:bg-[#222222] text-white text-xs font-semibold rounded-full transition-colors shrink-0 flex items-center gap-1.5"
                   aria-label="Search"
                 >
-                  Search
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Search</span>
                 </button>
               </form>
             </div>
@@ -402,12 +402,12 @@ export function Header() {
           </div>
         </div>
 
-        {/* Desktop Secondary Navigation Bar (with Shop By Country Mega Menu) */}
-        <div className="hidden lg:block border-t border-slate-100 dark:border-[#222818] bg-slate-50/60 dark:bg-[#0c0e0a]">
+        {/* Desktop Secondary Navigation Bar (#4B5320 Olive Green Matching WordPress) */}
+        <div className="hidden lg:block bg-brand-600 dark:bg-[#2a3012] text-white border-t border-brand-700/40">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-12 text-xs">
               <div className="flex items-center gap-1">
-                {/* 1. All Categories Dropdown */}
+                {/* 1. All Categories Dropdown (#222222 Accent Matching WordPress) */}
                 <div className="relative" ref={categoriesMenuRef}>
                   <button
                     onClick={() => {
@@ -415,28 +415,28 @@ export function Header() {
                       setIsCountryMenuOpen(false);
                       setIsBusinessMenuOpen(false);
                     }}
-                    className={`flex items-center gap-2 px-4 py-2 font-bold rounded-xl transition-all ${
+                    className={`flex items-center gap-2 px-4 py-2 font-bold rounded-lg transition-all ${
                       isCategoriesMenuOpen
-                        ? 'bg-brand-600 text-white'
-                        : 'bg-white dark:bg-[#161c10] border border-slate-200 dark:border-[#28321a] text-navy-950 dark:text-slate-100 hover:border-brand-600 dark:hover:border-brand-500 shadow-2xs'
+                        ? 'bg-black text-white'
+                        : 'bg-[#222222] text-white hover:bg-black/80 shadow-2xs'
                     }`}
                   >
-                    <Layers className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                    <Layers className="w-3.5 h-3.5 text-white" />
                     <span>All Categories</span>
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isCategoriesMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {isCategoriesMenuOpen && (
-                    <div className="absolute left-0 mt-2 w-80 bg-white dark:bg-[#14190f] rounded-3xl shadow-2xl border border-slate-100 dark:border-[#28321a] p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150 grid grid-cols-1 gap-1 max-h-[460px] overflow-y-auto">
+                    <div className="absolute left-0 mt-2 w-80 bg-white dark:bg-[#14190f] rounded-2xl shadow-2xl border border-slate-100 dark:border-[#28321a] p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150 grid grid-cols-1 gap-1 max-h-[460px] overflow-y-auto">
                       {CORE_CATEGORIES.slice(1).map((cat) => (
                         <Link
                           key={cat.slug}
                           href={`/shop?category=${cat.slug}`}
                           onClick={() => setIsCategoriesMenuOpen(false)}
-                          className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1e2515] hover:text-navy-950 dark:hover:text-white transition-colors flex items-center justify-between"
+                          className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-brand-600 hover:text-white transition-colors flex items-center justify-between"
                         >
                           <span>{cat.name}</span>
-                          <ArrowRight className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                          <ArrowRight className="w-3 h-3 opacity-60" />
                         </Link>
                       ))}
                     </div>
@@ -451,18 +451,18 @@ export function Header() {
                       setIsCategoriesMenuOpen(false);
                       setIsBusinessMenuOpen(false);
                     }}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 font-bold rounded-xl transition-all ${
-                      isCountryMenuOpen ? 'bg-brand-600 text-white' : 'text-slate-800 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-[#181f11]'
+                    className={`flex items-center gap-1.5 px-3.5 py-2 font-semibold rounded-lg transition-all ${
+                      isCountryMenuOpen ? 'bg-white/15 text-white' : 'text-white/95 hover:text-white hover:bg-white/10'
                     }`}
                   >
-                    <Globe className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                    <Globe className="w-3.5 h-3.5 text-white/90" />
                     <span>Shop By Country</span>
                     <ChevronDown className={`w-3 h-3 transition-transform ${isCountryMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {/* Mega Menu Dropdown */}
                   {isCountryMenuOpen && (
-                    <div className="absolute left-0 mt-2 w-[760px] bg-white dark:bg-[#14190f] rounded-3xl shadow-2xl border border-slate-100 dark:border-[#28321a] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="absolute left-0 mt-2 w-[760px] bg-white dark:bg-[#14190f] rounded-3xl shadow-2xl border border-slate-100 dark:border-[#28321a] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-slate-900 dark:text-white">
                       <div className="flex border-b border-slate-100 dark:border-[#242c16] bg-slate-50/80 dark:bg-[#0e1209] px-4 py-2 gap-1 overflow-x-auto">
                         {CONTINENTS_DIRECTORY.map((continent) => (
                           <button
@@ -538,27 +538,24 @@ export function Header() {
                 {/* 3. Find Stores */}
                 <Link
                   href="/stores"
-                  className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-[#181f11] rounded-xl transition-all flex items-center gap-1.5"
+                  className="px-3.5 py-2 font-semibold text-white/95 hover:text-white hover:bg-white/10 rounded-lg transition-all flex items-center gap-1.5"
                 >
-                  <Store className="w-3.5 h-3.5 text-slate-400" />
                   <span>Find Stores</span>
                 </Link>
 
                 {/* 4. Logistics */}
                 <Link
                   href="/logistics"
-                  className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-[#181f11] rounded-xl transition-all flex items-center gap-1.5"
+                  className="px-3.5 py-2 font-semibold text-white/95 hover:text-white hover:bg-white/10 rounded-lg transition-all flex items-center gap-1.5"
                 >
-                  <Truck className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Logistics & Cargo</span>
+                  <span>Logistics</span>
                 </Link>
 
                 {/* 5. Price Comparison */}
                 <Link
                   href="/price-comparison"
-                  className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-[#181f11] rounded-xl transition-all flex items-center gap-1.5"
+                  className="px-3.5 py-2 font-semibold text-white/95 hover:text-white hover:bg-white/10 rounded-lg transition-all flex items-center gap-1.5"
                 >
-                  <TrendingDown className="w-3.5 h-3.5 text-slate-400" />
                   <span>Price Comparison</span>
                 </Link>
 
@@ -570,23 +567,22 @@ export function Header() {
                       setIsCountryMenuOpen(false);
                       setIsCategoriesMenuOpen(false);
                     }}
-                    className={`flex items-center gap-1 px-3 py-2 font-semibold rounded-xl transition-all ${
+                    className={`flex items-center gap-1 px-3.5 py-2 font-semibold rounded-lg transition-all ${
                       isBusinessMenuOpen
-                        ? 'bg-brand-600 text-white'
-                        : 'text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-[#181f11]'
+                        ? 'bg-white/15 text-white'
+                        : 'text-white/95 hover:text-white hover:bg-white/10'
                     }`}
                   >
-                    <Briefcase className="w-3.5 h-3.5 text-slate-400" />
                     <span>Business on Nubimart</span>
                     <ChevronDown className={`w-3 h-3 transition-transform ${isBusinessMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {isBusinessMenuOpen && (
-                    <div className="absolute left-0 mt-2 w-64 bg-white dark:bg-[#14190f] rounded-3xl shadow-2xl border border-slate-100 dark:border-[#28321a] p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                    <div className="absolute left-0 mt-2 w-64 bg-white dark:bg-[#14190f] rounded-2xl shadow-2xl border border-slate-100 dark:border-[#28321a] p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-slate-900 dark:text-white">
                       <Link
                         href="/become-seller"
                         onClick={() => setIsBusinessMenuOpen(false)}
-                        className="p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-[#1e2515] transition-colors block"
+                        className="p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1e2515] transition-colors block"
                       >
                         <p className="text-xs font-bold text-navy-950 dark:text-white">Sell on Nubimart</p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reach international buyers across 38 countries</p>
@@ -594,7 +590,7 @@ export function Header() {
                       <Link
                         href="/enterprise-solutions"
                         onClick={() => setIsBusinessMenuOpen(false)}
-                        className="p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-[#1e2515] transition-colors block"
+                        className="p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1e2515] transition-colors block"
                       >
                         <p className="text-xs font-bold text-navy-950 dark:text-white">Enterprise Solutions</p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Custom procurement & multinational supply chains</p>
@@ -602,25 +598,35 @@ export function Header() {
                       <Link
                         href="/investors"
                         onClick={() => setIsBusinessMenuOpen(false)}
-                        className="p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-[#1e2515] transition-colors block"
+                        className="p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1e2515] transition-colors block"
                       >
-                        <p className="text-xs font-bold text-navy-950 dark:text-white">Investors & Governance</p>
+                        <p className="text-xs font-bold text-navy-950 dark:text-white">Investors</p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Stakeholder value & global expansion</p>
                       </Link>
                     </div>
                   )}
                 </div>
+
+                {/* 7. Help Centre & Contact Us */}
+                <Link
+                  href="/faq"
+                  className="px-3.5 py-2 font-semibold text-white/95 hover:text-white hover:bg-white/10 rounded-lg transition-all"
+                >
+                  Help Centre
+                </Link>
+                <Link
+                  href="/contact"
+                  className="px-3.5 py-2 font-semibold text-white/95 hover:text-white hover:bg-white/10 rounded-lg transition-all"
+                >
+                  Contact Us
+                </Link>
               </div>
 
-              {/* Auxiliary Quick Links */}
-              <div className="flex items-center gap-4 text-slate-500 dark:text-slate-400 font-medium">
-                <Link href="/track-your-order" className="hover:text-navy-950 dark:hover:text-white transition-colors flex items-center gap-1">
-                  <Compass className="w-3.5 h-3.5 text-slate-400" />
+              {/* Auxiliary Track Order Link */}
+              <div className="flex items-center gap-4 text-white/90 font-medium">
+                <Link href="/track-your-order" className="hover:text-white transition-colors flex items-center gap-1.5">
+                  <Compass className="w-3.5 h-3.5" />
                   <span>Track Your Order</span>
-                </Link>
-                <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-                <Link href="/contact" className="hover:text-navy-950 dark:hover:text-white transition-colors">
-                  Help Centre
                 </Link>
               </div>
             </div>

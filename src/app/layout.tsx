@@ -4,7 +4,6 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { CurrencyProvider } from '../context/CurrencyContext';
 import { CartProvider } from '../context/CartContext';
 import { AuthProvider } from '../context/AuthContext';
-import { AnnouncementBar } from '../components/layout/AnnouncementBar';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { CartDrawer } from '../components/cart/CartDrawer';
@@ -55,7 +54,6 @@ export default function RootLayout({
           <AuthProvider>
             <CurrencyProvider>
               <CartProvider>
-                <AnnouncementBar />
                 <Header />
                 <main className="flex-1">{children}</main>
                 <Footer />

@@ -41,8 +41,18 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     ];
   }
 
-  if (categorySlug) {
-    where.category = { slug: categorySlug };
+  const CATEGORY_SLUG_ALIASES: Record<string, string> = {
+    'fashion-clothing-accessories': 'fashion',
+    'electronics-technology': 'electronics',
+    'health-beauty-personal-care': 'beauty-wellness',
+    'home-furniture-kitchen': 'home-living',
+    'groceries-food': 'foods-spices',
+  };
+
+  const resolvedCategorySlug = CATEGORY_SLUG_ALIASES[categorySlug] || categorySlug;
+
+  if (resolvedCategorySlug) {
+    where.category = { slug: resolvedCategorySlug };
   }
 
   if (countryCode && storeSlug) {
@@ -89,7 +99,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     }),
   ]);
 
-  const activeCategory = categories.find((c) => c.slug === categorySlug);
+  const activeCategory = categories.find((c) => c.slug === resolvedCategorySlug);
   const activeCountry = SUPPORTED_COUNTRIES.find((c) => c.code === countryCode);
 
   return (
