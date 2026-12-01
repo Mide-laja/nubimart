@@ -50,14 +50,22 @@ export default async function StoresPage({ searchParams }: StoresPageProps) {
   if (sortBy === 'name') orderBy = { name: 'asc' };
   if (sortBy === 'products') orderBy = { products: { _count: 'desc' } };
 
-  const stores = await prisma.store.findMany({
-    where: whereClause,
-    include: {
-      sellerProfile: true,
-      _count: { select: { products: true } },
-    },
-    orderBy,
-  });
+  let stores: any[] = [];
+  let dbUnavailable = false;
+
+  try {
+    stores = await prisma.store.findMany({
+      where: whereClause,
+      include: {
+        sellerProfile: true,
+        _count: { select: { products: true } },
+      },
+      orderBy,
+    });
+  } catch (error) {
+    console.error('StoresPage database query error:', error);
+    dbUnavailable = true;
+  }
 
   return (
     <div className="bg-slate-50 dark:bg-[#0c0e0a] min-h-screen pt-8 sm:pt-10 pb-16">

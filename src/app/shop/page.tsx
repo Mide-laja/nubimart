@@ -80,24 +80,32 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   if (sort === 'price_desc') orderBy = { basePrice: 'desc' };
   if (sort === 'rating') orderBy = { rating: 'desc' };
 
-  const [products, categories, stores] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      orderBy,
-      include: {
-        images: { where: { isPrimary: true }, take: 1 },
-        store: { select: { id: true, name: true, slug: true } },
-        category: { select: { name: true, slug: true } },
-      },
-    }),
-    prisma.category.findMany({
-      include: { _count: { select: { products: true } } },
-    }),
-    prisma.store.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, slug: true },
-    }),
-  ]);
+  let products: any[] = [];
+  let categories: any[] = [];
+  let stores: any[] = [];
+
+  try {
+    [products, categories, stores] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        orderBy,
+        include: {
+          images: { where: { isPrimary: true }, take: 1 },
+          store: { select: { id: true, name: true, slug: true } },
+          category: { select: { name: true, slug: true } },
+        },
+      }),
+      prisma.category.findMany({
+        include: { _count: { select: { products: true } } },
+      }),
+      prisma.store.findMany({
+        where: { isActive: true },
+        select: { id: true, name: true, slug: true },
+      }),
+    ]);
+  } catch (error) {
+    console.error('ShopPage database query error:', error);
+  }
 
   const activeCategory = categories.find((c) => c.slug === resolvedCategorySlug);
   const activeCountry = SUPPORTED_COUNTRIES.find((c) => c.code === countryCode);

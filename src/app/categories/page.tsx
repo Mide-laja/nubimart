@@ -7,12 +7,17 @@ import { ArrowRight, Layers } from 'lucide-react';
 export const revalidate = 0;
 
 export default async function CategoriesPage() {
-  const categories = await prisma.category.findMany({
-    include: {
-      _count: { select: { products: true } },
-    },
-    orderBy: { name: 'asc' },
-  });
+  let categories: any[] = [];
+  try {
+    categories = await prisma.category.findMany({
+      include: {
+        _count: { select: { products: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+  } catch (error) {
+    console.error('CategoriesPage database query error:', error);
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
