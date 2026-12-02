@@ -87,13 +87,18 @@ export function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 py-12 border-b border-navy-800/80">
           {/* Brand Col & Mission */}
           <div className="col-span-2 space-y-4">
-            <Link href="/" className="inline-block relative w-44 h-12">
-              <Image
-                src="/images/nubimart/logo.png"
-                alt="Nubimart Logo"
-                fill
-                className="object-contain object-left brightness-0 invert"
-              />
+            <Link
+              href="/"
+              className="inline-flex items-center bg-white px-3.5 py-2 rounded-2xl shadow-xs hover:bg-slate-50 transition-colors"
+            >
+              <div className="relative w-44 h-11">
+                <Image
+                  src="/images/nubimart/logo.png"
+                  alt="Nubimart Logo"
+                  fill
+                  className="object-contain object-left"
+                />
+              </div>
             </Link>
             <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
               Nubimart is a premier global marketplace framework connecting consumers, enterprises, and verified merchants across borders. Endless Shopping, Endless Joy & Endless Possibilities.
@@ -324,7 +329,7 @@ export function Footer() {
 
         {/* Copyright & Official Payment Gateways */}
         <div className="mt-8 pt-6 border-t border-navy-900 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© 2026 – Nubimart. Designed By Civak Digital</p>
+          <p>© 2026 Nubimart. All Rights Reserved.</p>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-[11px] text-slate-400">Secure Payment Gateways:</span>
             <div className="flex items-center gap-2 bg-white/90 px-3 py-1 rounded-xl shadow-xs">

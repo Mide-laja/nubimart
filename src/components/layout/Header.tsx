@@ -203,13 +203,16 @@ export function Header() {
           <div className="flex items-center justify-between h-20 gap-4">
             {/* Official Logo */}
             <div className="flex items-center gap-6 shrink-0">
-              <Link href="/" className="flex items-center gap-2 group">
+              <Link
+                href="/"
+                className="flex items-center gap-2 group dark:bg-white dark:px-3 dark:py-1 dark:rounded-xl transition-colors"
+              >
                 <div className="relative w-36 sm:w-44 h-11 sm:h-12">
                   <Image
                     src="/images/nubimart/logo.png"
                     alt="Nubimart — Endless Shopping, Endless Joy & Endless Possibilities"
                     fill
-                    className="object-contain object-left dark:brightness-110"
+                    className="object-contain object-left"
                     priority
                   />
                 </div>
