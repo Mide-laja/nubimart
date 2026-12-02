@@ -4,92 +4,10 @@ import Image from 'next/image';
 import { prisma } from '@/lib/db/prisma';
 import { ProductCard } from '@/components/product/ProductCard';
 import { CountryCarousel } from '@/components/home/CountryCarousel';
+import { CategoryCarousel } from '@/components/home/CategoryCarousel';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 
 export const revalidate = 0;
-
-const CATEGORIES = [
-  {
-    title: 'Agriculture & Farm Supplies',
-    slug: 'agriculture-farm-supplies',
-    icon: '/images/nubimart/cat-agriculture.png',
-  },
-  {
-    title: 'Automotive & Transportation',
-    slug: 'automotive-transportation',
-    icon: '/images/nubimart/cat-automotive.png',
-  },
-  {
-    title: 'Construction, Tools & Home Improvement',
-    slug: 'construction-tools-home-improvement',
-    icon: '/images/nubimart/cat-construction.png',
-  },
-  {
-    title: 'Digital Services & Payments',
-    slug: 'digital-services-payments',
-    icon: '/images/nubimart/cat-digital-services.png',
-  },
-  {
-    title: 'Education, Books & Training',
-    slug: 'education-books-training',
-    icon: '/images/nubimart/cat-books.png',
-  },
-  {
-    title: 'Electronics & Technology',
-    slug: 'electronics-technology',
-    icon: '/images/nubimart/cat-electronics.png',
-  },
-  {
-    title: 'Events, Entertainment & Lifestyle',
-    slug: 'events-entertainment-lifestyle',
-    icon: '/images/nubimart/cat-events.png',
-  },
-  {
-    title: 'Fashion, Clothing & Accessories',
-    slug: 'fashion-clothing-accessories',
-    icon: '/images/nubimart/cat-fashion.png',
-  },
-  {
-    title: 'Groceries & Food',
-    slug: 'groceries-food',
-    icon: '/images/nubimart/cat-groceries.png',
-  },
-  {
-    title: 'Health & Medical Services',
-    slug: 'health-medical-services',
-    icon: '/images/nubimart/cat-health-medical.png',
-  },
-  {
-    title: 'Health, Beauty & Personal Care',
-    slug: 'health-beauty-personal-care',
-    icon: '/images/nubimart/cat-personal-care.png',
-  },
-  {
-    title: 'Home, Furniture & Kitchen',
-    slug: 'home-furniture-kitchen',
-    icon: '/images/nubimart/cat-home-furniture.png',
-  },
-  {
-    title: 'Hotels, Travel & Tourism',
-    slug: 'hotels-travel-tourism',
-    icon: '/images/nubimart/cat-hotels-travel.png',
-  },
-  {
-    title: 'Household & Cleaning',
-    slug: 'household-cleaning',
-    icon: '/images/nubimart/cat-household-cleaning.png',
-  },
-  {
-    title: 'Jobs, Business & Professional Services',
-    slug: 'jobs-business-professional-services',
-    icon: '/images/nubimart/cat-job-business.png',
-  },
-  {
-    title: 'Real Estate & Properties',
-    slug: 'real-estate-properties',
-    icon: '/images/nubimart/cat-realestate.png',
-  },
-];
 
 const LATEST_NEWS = [
   {
@@ -199,10 +117,17 @@ export default async function HomePage() {
       </section>
 
       {/* ========================================================= */}
-      {/* 3. Shop by Category (Exact Replica of WordPress f1e4026)    */}
+      {/* 3. Shop by Category (Scrollable iOS Glass Carousel)        */}
       {/* ========================================================= */}
-      <section className="bg-[#F1F1F1] dark:bg-[#151a10] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#eef1ea] via-[#f4f5f7] to-[#ece9e2] dark:from-[#12160d] dark:via-[#161c10] dark:to-[#11140c] py-12 sm:py-16">
+        {/* Soft Ambient Gradient Orbs Behind Frosted Glass Cards */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-brand-400/20 dark:bg-brand-500/15 blur-3xl" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30rem] h-64 rounded-full bg-sky-300/20 dark:bg-sky-500/10 blur-3xl" />
+          <div className="absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-[#BE6400]/15 dark:bg-gold-500/10 blur-3xl" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-[32px] font-bold text-[#222222] dark:text-white tracking-tight">
               Shop by Category
@@ -212,30 +137,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
-            {CATEGORIES.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/shop?category=${cat.slug}`}
-                className="group bg-white dark:bg-[#1b2314] rounded-md border border-slate-200/70 dark:border-[#2f391c] overflow-hidden shadow-2xs hover:shadow-md transition-all duration-300 flex flex-col items-center text-center p-6"
-              >
-                <div className="w-24 h-24 sm:w-28 sm:h-28 relative mb-4 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
-                  <Image
-                    src={cat.icon}
-                    alt={cat.title}
-                    fill
-                    sizes="(max-width: 640px) 96px, 112px"
-                    className="object-contain"
-                  />
-                </div>
-                <div className="w-full pt-1">
-                  <h3 className="text-sm sm:text-base font-medium text-[#222222] dark:text-slate-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors leading-snug line-clamp-2">
-                    {cat.title}
-                  </h3>
-                </div>
-              </Link>
-            ))}
-          </div>
+          <CategoryCarousel />
         </div>
       </section>
 

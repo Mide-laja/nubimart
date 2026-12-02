@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCarouselScroll } from './useCarouselScroll';
 
 export interface CountryEntry {
   name: string;
@@ -53,44 +54,13 @@ export const COUNTRIES: CountryEntry[] = [
 ];
 
 export function CountryCarousel() {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [isPaused, setIsPaused] = useState(false);
-
-  const scroll = (direction: 'left' | 'right') => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
-    const { scrollLeft, clientWidth, scrollWidth } = el;
-    const step = Math.max(240, clientWidth * 0.65);
-
-    if (direction === 'right') {
-      if (scrollLeft + clientWidth >= scrollWidth - 16) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollTo({ left: scrollLeft + step, behavior: 'smooth' });
-      }
-    } else {
-      if (scrollLeft <= 16) {
-        el.scrollTo({ left: scrollWidth, behavior: 'smooth' });
-      } else {
-        el.scrollTo({ left: scrollLeft - step, behavior: 'smooth' });
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (isPaused) return;
-    const timer = setInterval(() => {
-      scroll('right');
-    }, 3500);
-    return () => clearInterval(timer);
-  }, [isPaused]);
+  const { scrollContainerRef, scroll, pauseHandlers } = useCarouselScroll({
+    autoPlayDelayMs: 3500,
+    minStepPx: 240,
+  });
 
   return (
-    <div
-      className="relative group/carousel"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-    >
+    <div className="relative group/carousel" {...pauseHandlers}>
       {/* Navigation Buttons */}
       <button
         type="button"
