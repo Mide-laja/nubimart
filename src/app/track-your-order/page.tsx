@@ -29,28 +29,32 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderPagePro
 
   let order: any = null;
   if (queryOrderId) {
-    order = await prisma.order.findFirst({
-      where: {
-        orderNumber: {
-          contains: queryOrderId.trim(),
+    try {
+      order = await prisma.order.findFirst({
+        where: {
+          orderNumber: {
+            contains: queryOrderId.trim(),
+          },
         },
-      },
-      include: {
-        orderItems: true,
-        fulfillmentOrders: {
-          include: {
-            store: true,
-            shipment: {
-              include: {
-                events: {
-                  orderBy: { timestamp: 'desc' },
+        include: {
+          orderItems: true,
+          fulfillmentOrders: {
+            include: {
+              store: true,
+              shipment: {
+                include: {
+                  events: {
+                    orderBy: { timestamp: 'desc' },
+                  },
                 },
               },
             },
           },
         },
-      },
-    });
+      });
+    } catch (error) {
+      console.error('TrackOrderPage database query error:', error);
+    }
   }
 
   // Standard demo milestones if order exists or for demo fallback
