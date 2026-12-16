@@ -73,8 +73,18 @@ export async function POST(req: Request) {
 
     response.cookies.set(cookieOptions.name, token, cookieOptions);
     return response;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Login API error:', error);
+    const isDbUnreachable =
+      error?.name === 'PrismaClientInitializationError' ||
+      error?.code === 'P1001' ||
+      error?.code === 'P1002';
+    if (isDbUnreachable) {
+      return NextResponse.json(
+        { error: 'Database connection timed out. Please try signing in again in a moment.' },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
