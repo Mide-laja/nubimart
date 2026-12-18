@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth/jwt';
+import { getActiveUserFromSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db/prisma';
 import { SellerWalletClient } from './SellerWalletClient';
 import { ArrowLeft } from 'lucide-react';
@@ -9,13 +9,13 @@ import { ArrowLeft } from 'lucide-react';
 export const revalidate = 0;
 
 export default async function SellerWalletPage() {
-  const session = await getSession();
-  if (!session) {
+  const auth = await getActiveUserFromSession();
+  if (!auth.ok) {
     redirect('/login');
   }
 
   const seller = await prisma.sellerProfile.findUnique({
-    where: { userId: session.userId },
+    where: { userId: auth.user.id },
     include: {
       payouts: {
         orderBy: { requestedAt: 'desc' },

@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth/jwt';
+import { requireAdminUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db/prisma';
 import {
   ShieldAlert,
@@ -21,8 +21,8 @@ import { AdminVerificationQueue } from './AdminVerificationQueue';
 export const revalidate = 0;
 
 export default async function AdminDashboardPage() {
-  const session = await getSession();
-  if (!session || session.role !== 'ADMIN') {
+  const auth = await requireAdminUser();
+  if (!auth.ok) {
     redirect('/login');
   }
 

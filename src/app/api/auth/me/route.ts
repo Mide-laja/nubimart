@@ -35,7 +35,7 @@ export async function GET() {
       },
     });
 
-    if (!dbUser || dbUser.status === 'SUSPENDED') {
+    if (!dbUser || dbUser.status !== 'ACTIVE') {
       return NextResponse.json({ user: null });
     }
 

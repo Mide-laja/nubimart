@@ -41,7 +41,16 @@ export default async function HomePage() {
 
   try {
     featuredProducts = await prisma.product.findMany({
-      where: { status: 'APPROVED' },
+      where: {
+        status: 'APPROVED',
+        store: {
+          isActive: true,
+          sellerProfile: {
+            verificationStatus: 'VERIFIED',
+            user: { status: 'ACTIVE' },
+          },
+        },
+      },
       take: 8,
       include: {
         images: { where: { isPrimary: true }, take: 1 },

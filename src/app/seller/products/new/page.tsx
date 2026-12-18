@@ -1,23 +1,18 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth/jwt';
+import { requireVerifiedSeller } from '@/lib/auth/session';
 import { prisma } from '@/lib/db/prisma';
 import { NewProductForm } from './NewProductForm';
 
 export const revalidate = 0;
 
 export default async function NewProductPage() {
-  const session = await getSession();
-  if (!session) {
-    redirect('/login');
-  }
-
-  const seller = await prisma.sellerProfile.findUnique({
-    where: { userId: session.userId },
-  });
-
-  if (!seller) {
-    redirect('/become-seller');
+  const auth = await requireVerifiedSeller();
+  if (!auth.ok) {
+    if (auth.status === 401) {
+      redirect('/login');
+    }
+    redirect('/seller');
   }
 
   const categories = await prisma.category.findMany({

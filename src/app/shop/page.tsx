@@ -28,16 +28,27 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const maxPrice = searchParams.maxPrice ? parseFloat(searchParams.maxPrice) : undefined;
   const sort = searchParams.sort || 'newest';
 
-  // Build where clause
+  // Build where clause (always enforce active, verified storefronts)
+  const storeWhere: any = {
+    isActive: true,
+    sellerProfile: {
+      verificationStatus: 'VERIFIED',
+      user: { status: 'ACTIVE' },
+      ...(countryCode ? { countryCode } : {}),
+    },
+    ...(storeSlug ? { slug: storeSlug } : {}),
+  };
+
   const where: any = {
     status: 'APPROVED',
+    store: storeWhere,
   };
 
   if (query) {
     where.OR = [
-      { name: { contains: query } },
-      { description: { contains: query } },
-      { brand: { contains: query } },
+      { name: { contains: query, mode: 'insensitive' } },
+      { description: { contains: query, mode: 'insensitive' } },
+      { brand: { contains: query, mode: 'insensitive' } },
     ];
   }
 
@@ -53,19 +64,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
   if (resolvedCategorySlug) {
     where.category = { slug: resolvedCategorySlug };
-  }
-
-  if (countryCode && storeSlug) {
-    where.store = {
-      slug: storeSlug,
-      sellerProfile: { countryCode: countryCode },
-    };
-  } else if (countryCode) {
-    where.store = {
-      sellerProfile: { countryCode: countryCode },
-    };
-  } else if (storeSlug) {
-    where.store = { slug: storeSlug };
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
@@ -99,7 +97,13 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         include: { _count: { select: { products: true } } },
       }),
       prisma.store.findMany({
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          sellerProfile: {
+            verificationStatus: 'VERIFIED',
+            user: { status: 'ACTIVE' },
+          },
+        },
         select: { id: true, name: true, slug: true },
       }),
     ]);

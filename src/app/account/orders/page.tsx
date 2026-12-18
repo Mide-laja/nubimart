@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth/jwt';
+import { getActiveUserFromSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db/prisma';
 import { Package, ArrowLeft, ArrowRight, Calendar, Store } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils/formatters';
@@ -10,13 +10,13 @@ import { Badge } from '@/components/ui/Badge';
 export const revalidate = 0;
 
 export default async function CustomerOrdersPage() {
-  const session = await getSession();
-  if (!session) {
+  const auth = await getActiveUserFromSession();
+  if (!auth.ok) {
     redirect('/login');
   }
 
   const orders = await prisma.order.findMany({
-    where: { userId: session.userId },
+    where: { userId: auth.user.id },
     orderBy: { createdAt: 'desc' },
     include: {
       fulfillmentOrders: {

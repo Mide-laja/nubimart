@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
-import { getSession } from '@/lib/auth/jwt';
+import { requireAdminUser } from '@/lib/auth/session';
 import { z } from 'zod';
 
 const verifySchema = z.object({
@@ -13,11 +13,12 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session || session.role !== 'ADMIN') {
-      return NextResponse.json({ error: 'Unauthorized: Admin privileges required' }, { status: 403 });
+    const auth = await requireAdminUser();
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
+    const adminUser = auth.user;
     const { id } = params;
     const body = await req.json();
     const result = verifySchema.safeParse(body);
@@ -68,12 +69,12 @@ export async function POST(
       // Record Audit Log
       await tx.auditLog.create({
         data: {
-          userId: session.userId,
+          userId: adminUser.id,
           action: `SELLER_KYC_${action}`,
           resource: 'SellerProfile',
           resourceId: id,
           detailsJson: JSON.stringify({
-            adminEmail: session.email,
+            adminEmail: adminUser.email,
             previousStatus: sellerProfile.verificationStatus,
             newStatus: status,
             reason,

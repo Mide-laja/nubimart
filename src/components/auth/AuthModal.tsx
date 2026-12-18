@@ -240,39 +240,41 @@ export function AuthModal({ isOpen, onClose, initialTab = 'login' }: AuthModalPr
                 {loading ? 'Signing in...' : 'Sign In to Account'}
               </button>
 
-              <div className="pt-2 text-center text-xs text-slate-500">
-                Demo Accounts:{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('customer@nubimart.com');
-                    setPassword('Customer2026!');
-                  }}
-                  className="text-brand-600 font-semibold underline mr-2"
-                >
-                  Customer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('seller@nubimart.com');
-                    setPassword('Seller2026!');
-                  }}
-                  className="text-brand-600 font-semibold underline mr-2"
-                >
-                  Seller
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('admin@nubimart.com');
-                    setPassword('Admin2026!');
-                  }}
-                  className="text-brand-600 font-semibold underline"
-                >
-                  Admin
-                </button>
-              </div>
+              {process.env.NODE_ENV !== 'production' && (
+                <div className="pt-2 text-center text-xs text-slate-500">
+                  Demo Accounts (Dev Only):{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('customer@nubimart.com');
+                      setPassword('Customer2026!');
+                    }}
+                    className="text-brand-600 font-semibold underline mr-2"
+                  >
+                    Customer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('seller@nubimart.com');
+                      setPassword('Seller2026!');
+                    }}
+                    className="text-brand-600 font-semibold underline mr-2"
+                  >
+                    Seller
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('admin@nubimart.com');
+                      setPassword('Admin2026!');
+                    }}
+                    className="text-brand-600 font-semibold underline"
+                  >
+                    Admin
+                  </button>
+                </div>
+              )}
             </form>
           )}
 

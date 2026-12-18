@@ -31,18 +31,20 @@ export default async function StoresPage({ searchParams }: StoresPageProps) {
   const countryCode = searchParams.country || '';
   const sortBy = searchParams.sort || 'rating';
 
-  // Build where conditions
-  const whereClause: any = { isActive: true };
+  // Build where conditions (only verified active storefronts belonging to active users)
+  const whereClause: any = {
+    isActive: true,
+    sellerProfile: {
+      verificationStatus: 'VERIFIED',
+      user: { status: 'ACTIVE' },
+      ...(countryCode ? { countryCode } : {}),
+    },
+  };
   if (query) {
     whereClause.OR = [
-      { name: { contains: query } },
-      { description: { contains: query } },
+      { name: { contains: query, mode: 'insensitive' } },
+      { description: { contains: query, mode: 'insensitive' } },
     ];
-  }
-  if (countryCode) {
-    whereClause.sellerProfile = {
-      countryCode: countryCode,
-    };
   }
 
   let orderBy: any = { rating: 'desc' };

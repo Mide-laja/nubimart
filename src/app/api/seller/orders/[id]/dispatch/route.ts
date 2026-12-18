@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
-import { getSession } from '@/lib/auth/jwt';
+import { getActiveUserFromSession } from '@/lib/auth/session';
 import { generateTrackingNumber } from '@/lib/utils/formatters';
 
 export async function POST(
@@ -8,9 +8,26 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session || (session.role !== 'SELLER' && session.role !== 'ADMIN')) {
+    const auth = await getActiveUserFromSession();
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const user = auth.user;
+    if (user.role !== 'SELLER' && user.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized: Seller account required' }, { status: 403 });
+    }
+
+    if (
+      user.role !== 'ADMIN' &&
+      (!user.sellerProfile ||
+        user.sellerProfile.verificationStatus !== 'VERIFIED' ||
+        !user.sellerProfile.store?.isActive)
+    ) {
+      return NextResponse.json(
+        { error: 'Seller account must be VERIFIED and active before dispatching orders.' },
+        { status: 403 }
+      );
     }
 
     const { id } = params;
@@ -19,6 +36,7 @@ export async function POST(
       where: { id },
       include: {
         store: { include: { sellerProfile: true } },
+        order: { include: { payments: true } },
         shipment: true,
       },
     });
@@ -28,8 +46,18 @@ export async function POST(
     }
 
     // Role-based authorization: Verify this fulfillment order belongs to this seller!
-    if (session.role !== 'ADMIN' && fulfillmentOrder.store.sellerProfile.userId !== session.userId) {
+    if (user.role !== 'ADMIN' && fulfillmentOrder.store.sellerProfile.userId !== user.id) {
       return NextResponse.json({ error: 'Forbidden: You cannot modify another merchant’s order.' }, { status: 403 });
+    }
+
+    const hasValidPayment = fulfillmentOrder.order.payments.some(
+      (p) => p.status === 'SUCCESSFUL' || p.status === 'TEST_AUTHORIZED'
+    );
+    if (!hasValidPayment) {
+      return NextResponse.json(
+        { error: 'Order payment has not been authorized yet.' },
+        { status: 400 }
+      );
     }
 
     // Update fulfillment status to SHIPPED

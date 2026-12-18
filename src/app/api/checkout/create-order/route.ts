@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
-import { getSession } from '@/lib/auth/jwt';
+import { getActiveUserFromSession } from '@/lib/auth/session';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { generateOrderNumber, generateTrackingNumber } from '@/lib/utils/formatters';
 import { z } from 'zod';
 
 const createOrderSchema = z.object({
   items: z.array(
     z.object({
-      productId: z.string(),
+      productId: z.string().min(1),
       variantId: z.string().optional(),
-      quantity: z.number().int().positive(),
+      quantity: z.number().int().positive().max(100),
     })
   ).min(1, 'Cart cannot be empty'),
   shippingAddress: z.object({
@@ -28,7 +29,18 @@ const createOrderSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await getSession();
+    const rateLimited = enforceRateLimit(req, 'checkout_create_order', 15, 10 * 60 * 1000);
+    if (rateLimited) return rateLimited;
+
+    const auth = await getActiveUserFromSession();
+    if (!auth.ok) {
+      return NextResponse.json(
+        { error: auth.status === 401 ? 'Please sign in to complete checkout.' : auth.error },
+        { status: auth.status }
+      );
+    }
+
+    const userId = auth.user.id;
     const body = await req.json();
 
     const validation = createOrderSchema.safeParse(body);
@@ -41,20 +53,31 @@ export async function POST(req: Request) {
 
     const { items, shippingAddress, paymentMethod, couponCode } = validation.data;
 
-    // Get user: if logged in, use session.userId; if guest, look up or create demo customer
-    let userId = session?.userId;
-    if (!userId) {
-      let customer = await prisma.user.findUnique({ where: { email: 'customer@nubimart.com' } });
-      if (!customer) {
-        return NextResponse.json({ error: 'Please sign in to complete checkout' }, { status: 401 });
-      }
-      userId = customer.id;
+    // Live payment provider SDK/webhook verification is not yet configured;
+    // block unverified live gateways so real payment is never falsely simulated.
+    if (paymentMethod !== 'TEST_GATEWAY') {
+      return NextResponse.json(
+        {
+          error: `${paymentMethod} live payment processing is not enabled yet. Please select NUBIMART Escrow Sandbox (Test Mode).`,
+        },
+        { status: 400 }
+      );
     }
 
-    // 1. Recalculate and verify ALL items and prices from database (NEVER trust frontend prices)
-    const productIds = items.map((i) => i.productId);
+    // 1. Recalculate and verify ALL items from approved products in VERIFIED active stores
+    const uniqueProductIds = Array.from(new Set(items.map((i) => i.productId)));
     const dbProducts = await prisma.product.findMany({
-      where: { id: { in: productIds }, status: 'APPROVED' },
+      where: {
+        id: { in: uniqueProductIds },
+        status: 'APPROVED',
+        store: {
+          isActive: true,
+          sellerProfile: {
+            verificationStatus: 'VERIFIED',
+            user: { status: 'ACTIVE' },
+          },
+        },
+      },
       include: {
         store: true,
         variants: true,
@@ -62,9 +85,9 @@ export async function POST(req: Request) {
       },
     });
 
-    if (dbProducts.length !== productIds.length) {
+    if (dbProducts.length !== uniqueProductIds.length) {
       return NextResponse.json(
-        { error: 'One or more items in your cart are no longer available in the marketplace.' },
+        { error: 'One or more items in your cart belong to inactive stores or are no longer available.' },
         { status: 400 }
       );
     }
@@ -97,10 +120,14 @@ export async function POST(req: Request) {
 
       if (item.variantId) {
         const variant = prod.variants.find((v) => v.id === item.variantId);
-        if (variant) {
-          unitPrice += variant.priceAdjustment;
-          sku = variant.sku;
+        if (!variant) {
+          return NextResponse.json(
+            { error: `Invalid product option selected for ${prod.name}.` },
+            { status: 400 }
+          );
         }
+        unitPrice += variant.priceAdjustment;
+        sku = variant.sku;
       }
 
       const itemTotalPrice = unitPrice * item.quantity;
@@ -128,17 +155,27 @@ export async function POST(req: Request) {
       itemsByStore[prod.storeId].storeSubtotal += itemTotalPrice;
     }
 
-    // 2. Validate coupon on server
+    // 2. Validate coupon on server (expiry, active state, usage limit, minimum spend)
     let discountTotal = 0;
-    if (couponCode) {
+    let validCouponId: string | null = null;
+    if (couponCode && couponCode.trim()) {
+      const now = new Date();
       const coupon = await prisma.coupon.findUnique({
-        where: { code: couponCode.toUpperCase() },
+        where: { code: couponCode.trim().toUpperCase() },
       });
-      if (coupon && coupon.isActive && verifiedSubtotal >= coupon.minOrderAmount) {
+      if (
+        coupon &&
+        coupon.isActive &&
+        coupon.validFrom <= now &&
+        coupon.validUntil >= now &&
+        coupon.usedCount < coupon.usageLimit &&
+        verifiedSubtotal >= coupon.minOrderAmount
+      ) {
+        validCouponId = coupon.id;
         if (coupon.discountType === 'PERCENTAGE') {
           discountTotal = (verifiedSubtotal * coupon.discountValue) / 100;
         } else {
-          discountTotal = coupon.discountValue;
+          discountTotal = Math.min(verifiedSubtotal, coupon.discountValue);
         }
       }
     }
@@ -146,14 +183,20 @@ export async function POST(req: Request) {
     // 3. Multi-vendor shipping ($15 per seller; free if total > $150)
     const storeCount = Object.keys(itemsByStore).length;
     const shippingTotal = verifiedSubtotal > 150 ? 0 : storeCount * 15;
-    const taxTotal = (verifiedSubtotal - discountTotal) * 0.08; // 8% base tax
+    const taxTotal = (verifiedSubtotal - discountTotal) * 0.08;
     const grandTotal = Math.max(0, verifiedSubtotal - discountTotal + shippingTotal + taxTotal);
 
     const orderNumber = generateOrderNumber();
 
-    // 4. ATOMIC DATABASE TRANSACTION: Create Master Order + Split Sub-Orders + Payment
+    // 4. ATOMIC DATABASE TRANSACTION: Create Master Order + Split Sub-Orders + Sandbox Payment Record
     const createdOrder = await prisma.$transaction(async (tx) => {
-      // Create master Order
+      if (validCouponId) {
+        await tx.coupon.update({
+          where: { id: validCouponId },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
+
       const newOrder = await tx.order.create({
         data: {
           orderNumber,
@@ -165,15 +208,14 @@ export async function POST(req: Request) {
           grandTotal,
           currencyCode: 'USD',
           exchangeRateToBase: 1.0,
-          status: 'PROCESSING',
+          status: 'SANDBOX_TEST',
           shippingAddress: JSON.stringify(shippingAddress),
         },
       });
 
-      // Split into Fulfillment Orders per vendor
       for (const group of Object.values(itemsByStore)) {
         const storeShippingFee = shippingTotal > 0 ? shippingTotal / storeCount : 0;
-        const commissionRate = 0.1; // 10% platform commission
+        const commissionRate = 0.1;
         const commissionAmount = group.storeSubtotal * commissionRate;
         const sellerEarnings = group.storeSubtotal - commissionAmount;
 
@@ -191,7 +233,6 @@ export async function POST(req: Request) {
           },
         });
 
-        // Create Order Items
         for (const item of group.items) {
           await tx.orderItem.create({
             data: {
@@ -208,7 +249,6 @@ export async function POST(req: Request) {
           });
         }
 
-        // Create Shipment & initial tracking event
         const trackingNumber = generateTrackingNumber('DHL');
         const shipment = await tx.shipment.create({
           data: {
@@ -225,21 +265,25 @@ export async function POST(req: Request) {
             shipmentId: shipment.id,
             status: 'MANIFESTED',
             location: `${shippingAddress.city}, ${shippingAddress.countryCode}`,
-            description: `Order verified and fulfillment request dispatched to ${group.storeName}.`,
+            description: `Sandbox order recorded and fulfillment manifest dispatched to ${group.storeName}.`,
           },
         });
       }
 
-      // Record Payment
-      const providerReference = `ref_${paymentMethod.toLowerCase()}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+      const providerReference = `sandbox_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
       await tx.payment.create({
         data: {
           orderId: newOrder.id,
-          paymentMethod,
+          paymentMethod: 'TEST_GATEWAY',
           providerReference,
           amount: grandTotal,
           currencyCode: 'USD',
-          status: 'SUCCESSFUL',
+          status: 'TEST_AUTHORIZED',
+          rawResponseJson: JSON.stringify({
+            mode: 'SANDBOX_TEST',
+            simulated: true,
+            note: 'No real funds processed or settled',
+          }),
           paidAt: new Date(),
         },
       });
@@ -252,6 +296,7 @@ export async function POST(req: Request) {
       orderNumber: createdOrder.orderNumber,
       orderId: createdOrder.id,
       grandTotal: createdOrder.grandTotal,
+      paymentMode: 'SANDBOX_TEST',
     });
   } catch (error) {
     console.error('Checkout error:', error);

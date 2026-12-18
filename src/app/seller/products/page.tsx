@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth/jwt';
+import { getActiveUserFromSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db/prisma';
 import { PlusCircle, Package, ExternalLink, ArrowLeft } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils/formatters';
@@ -11,13 +11,13 @@ import { Badge } from '@/components/ui/Badge';
 export const revalidate = 0;
 
 export default async function SellerProductsPage() {
-  const session = await getSession();
-  if (!session) {
+  const auth = await getActiveUserFromSession();
+  if (!auth.ok) {
     redirect('/login');
   }
 
   const seller = await prisma.sellerProfile.findUnique({
-    where: { userId: session.userId },
+    where: { userId: auth.user.id },
     include: {
       store: {
         include: {

@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
-import { getSession } from '@/lib/auth/jwt';
+import { getActiveUserFromSession } from '@/lib/auth/session';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { slugify } from '@/lib/utils/formatters';
 import { z } from 'zod';
 
 const sellerOnboardSchema = z.object({
   businessName: z.string().min(2),
-  businessType: z.string(),
+  businessType: z.enum(['INDIVIDUAL', 'REGISTERED_BUSINESS', 'CORPORATION']),
   regNumber: z.string().min(2),
   taxId: z.string().min(2),
   countryCode: z.string().length(2),
@@ -21,9 +22,19 @@ const sellerOnboardSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: 'Please sign in to register as a seller' }, { status: 401 });
+    const rateLimited = enforceRateLimit(req, 'seller_onboard', 10, 15 * 60 * 1000);
+    if (rateLimited) return rateLimited;
+
+    const auth = await getActiveUserFromSession();
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    if (auth.user.role === 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Administrator accounts cannot submit vendor applications.' },
+        { status: 403 }
+      );
     }
 
     const body = await req.json();
@@ -41,7 +52,7 @@ export async function POST(req: Request) {
     const storeSlug = `${baseSlug}-${Math.floor(100 + Math.random() * 900)}`;
 
     const existingProfile = await prisma.sellerProfile.findUnique({
-      where: { userId: session.userId },
+      where: { userId: auth.user.id },
     });
 
     if (existingProfile) {
@@ -51,48 +62,50 @@ export async function POST(req: Request) {
       );
     }
 
-    // Create seller profile and store
-    const newProfile = await prisma.sellerProfile.create({
-      data: {
-        userId: session.userId,
-        businessName: data.businessName,
-        businessType: data.businessType,
-        regNumber: data.regNumber,
-        taxId: data.taxId,
-        countryCode: data.countryCode,
-        verificationStatus: 'SUBMITTED', // Must await admin approval!
-        bankName: data.bankName,
-        bankAccountNumber: data.bankAccountNumber,
-        bankAccountName: data.bankAccountName,
-        idDocumentUrl: data.idDocumentUrl,
-        proofOfAddressUrl: data.proofOfAddressUrl,
-        store: {
-          create: {
-            name: data.storeName,
-            slug: storeSlug,
-            description: data.storeDescription,
-            isActive: false, // Activated once admin approves KYC!
+    // Create seller profile and store inside a single transaction
+    const newProfile = await prisma.$transaction(async (tx) => {
+      const profile = await tx.sellerProfile.create({
+        data: {
+          userId: auth.user.id,
+          businessName: data.businessName,
+          businessType: data.businessType,
+          regNumber: data.regNumber,
+          taxId: data.taxId,
+          countryCode: data.countryCode.toUpperCase(),
+          verificationStatus: 'SUBMITTED', // Server-enforced; never trust client status
+          bankName: data.bankName,
+          bankAccountNumber: data.bankAccountNumber,
+          bankAccountName: data.bankAccountName,
+          idDocumentUrl: data.idDocumentUrl,
+          proofOfAddressUrl: data.proofOfAddressUrl,
+          store: {
+            create: {
+              name: data.storeName,
+              slug: storeSlug,
+              description: data.storeDescription,
+              isActive: false, // Activated only when admin approves KYC
+            },
           },
         },
-      },
-      include: { store: true },
-    });
+        include: { store: true },
+      });
 
-    // Update user role to SELLER
-    await prisma.user.update({
-      where: { id: session.userId },
-      data: { role: 'SELLER' },
-    });
+      await tx.user.update({
+        where: { id: auth.user.id },
+        data: { role: 'SELLER' },
+      });
 
-    // Create Audit Log
-    await prisma.auditLog.create({
-      data: {
-        userId: session.userId,
-        action: 'SELLER_APPLICATION_SUBMITTED',
-        resource: 'SellerProfile',
-        resourceId: newProfile.id,
-        detailsJson: JSON.stringify({ businessName: data.businessName, country: data.countryCode }),
-      },
+      await tx.auditLog.create({
+        data: {
+          userId: auth.user.id,
+          action: 'SELLER_APPLICATION_SUBMITTED',
+          resource: 'SellerProfile',
+          resourceId: profile.id,
+          detailsJson: JSON.stringify({ businessName: data.businessName, country: data.countryCode }),
+        },
+      });
+
+      return profile;
     });
 
     return NextResponse.json({ success: true, profile: newProfile });

@@ -1,12 +1,14 @@
 import React from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { getActiveUserFromSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db/prisma';
 import {
   CheckCircle,
   Package,
   Truck,
   ShieldCheck,
+  ShieldAlert,
   Calendar,
   MapPin,
   CreditCard,
@@ -26,6 +28,11 @@ interface OrderPageProps {
 }
 
 export default async function OrderConfirmationPage({ params }: OrderPageProps) {
+  const auth = await getActiveUserFromSession();
+  if (!auth.ok) {
+    redirect('/login');
+  }
+
   const { orderNumber } = params;
 
   const order = await prisma.order.findUnique({
@@ -49,6 +56,42 @@ export default async function OrderConfirmationPage({ params }: OrderPageProps) 
   if (!order) {
     notFound();
   }
+
+  const isOwner = order.userId === auth.user.id;
+  const isAdmin = auth.user.role === 'ADMIN';
+
+  if (!isOwner && !isAdmin) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-5">
+        <div className="w-16 h-16 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+          <ShieldAlert className="w-8 h-8" />
+        </div>
+        <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+          Private Order Access Restricted
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+          You do not have permission to view private billing or shipping details for this order. Please sign in with the customer account that placed the order.
+        </p>
+        <div className="pt-2 flex justify-center gap-3">
+          <Link
+            href="/account/orders"
+            className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl"
+          >
+            View My Orders
+          </Link>
+          <Link
+            href="/track-your-order"
+            className="px-5 py-2.5 border border-slate-200 dark:border-[#2f391c] text-xs font-bold rounded-xl text-slate-700 dark:text-slate-200"
+          >
+            Public Shipment Tracker
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const payment = order.payments[0];
+  const isSandboxPayment = payment?.status === 'TEST_AUTHORIZED' || payment?.paymentMethod === 'TEST_GATEWAY';
 
   let address: any = {};
   try {
@@ -207,15 +250,17 @@ export default async function OrderConfirmationPage({ params }: OrderPageProps) 
           </div>
           <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>Payment Gateway:</span>
-            <span className="font-bold text-slate-900 dark:text-white">{order.payments[0]?.paymentMethod || 'SECURE_GATEWAY'}</span>
+            <span className="font-bold text-slate-900 dark:text-white">{payment?.paymentMethod || 'TEST_GATEWAY'}</span>
           </div>
           <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>Transaction Reference:</span>
-            <span className="font-mono text-slate-700 dark:text-slate-300">{order.payments[0]?.providerReference}</span>
+            <span className="font-mono text-slate-700 dark:text-slate-300">{payment?.providerReference}</span>
           </div>
           <div className="flex justify-between text-slate-600 dark:text-slate-400">
-            <span>Escrow Status:</span>
-            <span className="font-bold text-emerald-600 dark:text-emerald-400">FUNDS HELD IN ESCROW</span>
+            <span>Payment Status:</span>
+            <span className={`font-bold ${isSandboxPayment ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              {isSandboxPayment ? 'SANDBOX TEST MODE (NO REAL FUNDS CHARGED)' : payment?.status || 'VERIFIED'}
+            </span>
           </div>
           <div className="pt-2 border-t border-slate-100 dark:border-[#262f17] flex justify-between font-bold text-sm text-slate-900 dark:text-white">
             <span>Total Paid:</span>

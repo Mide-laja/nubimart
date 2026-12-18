@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
 import { verifyPassword, signToken, getSessionCookieOptions } from '@/lib/auth/jwt';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { z } from 'zod';
 
 const loginSchema = z.object({
@@ -10,6 +11,9 @@ const loginSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const rateLimited = enforceRateLimit(req, 'auth_login', 20, 15 * 60 * 1000);
+    if (rateLimited) return rateLimited;
+
     const body = await req.json();
     const result = loginSchema.safeParse(body);
 
@@ -38,9 +42,9 @@ export async function POST(req: Request) {
       );
     }
 
-    if (user.status === 'SUSPENDED') {
+    if (user.status !== 'ACTIVE') {
       return NextResponse.json(
-        { error: 'Your account has been suspended. Please contact platform support.' },
+        { error: 'Your account is suspended or inactive. Please contact platform support.' },
         { status: 403 }
       );
     }

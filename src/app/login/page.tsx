@@ -105,41 +105,43 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        {/* Demo Fast-Login Pills for Testing */}
-        <div className="pt-4 border-t border-slate-100 dark:border-navy-800">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-400 dark:text-slate-500 mb-2.5">
-            <UserCheck className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-            <span>Instant Demo Account Sign-In:</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('customer@nubimart.com', 'Customer2026!')}
-              className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-navy-800 dark:hover:bg-navy-750 border border-slate-200 dark:border-navy-700 rounded-lg text-left text-[11px] transition-colors"
-            >
-              <div className="font-bold text-slate-900 dark:text-slate-100">Customer</div>
-              <div className="text-[9px] text-slate-500 dark:text-slate-400">Sophia K.</div>
-            </button>
+        {/* Demo Fast-Login Pills for Local Development Only */}
+        {process.env.NODE_ENV !== 'production' && (
+          <div className="pt-4 border-t border-slate-100 dark:border-navy-800">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-400 dark:text-slate-500 mb-2.5">
+              <UserCheck className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+              <span>Instant Demo Account Sign-In (Dev Only):</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleQuickLogin('customer@nubimart.com', 'Customer2026!')}
+                className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-navy-800 dark:hover:bg-navy-750 border border-slate-200 dark:border-navy-700 rounded-lg text-left text-[11px] transition-colors"
+              >
+                <div className="font-bold text-slate-900 dark:text-slate-100">Customer</div>
+                <div className="text-[9px] text-slate-500 dark:text-slate-400">Sophia K.</div>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('seller@nubimart.com', 'Seller2026!')}
-              className="px-2.5 py-1.5 bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/50 dark:hover:bg-brand-900/60 border border-brand-200 dark:border-brand-800 rounded-lg text-left text-[11px] transition-colors"
-            >
-              <div className="font-bold text-brand-900 dark:text-brand-300">Seller</div>
-              <div className="text-[9px] text-brand-700 dark:text-brand-400">Afritex Ltd</div>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleQuickLogin('seller@nubimart.com', 'Seller2026!')}
+                className="px-2.5 py-1.5 bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/50 dark:hover:bg-brand-900/60 border border-brand-200 dark:border-brand-800 rounded-lg text-left text-[11px] transition-colors"
+              >
+                <div className="font-bold text-brand-900 dark:text-brand-300">Seller</div>
+                <div className="text-[9px] text-brand-700 dark:text-brand-400">Afritex Ltd</div>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('admin@nubimart.com', 'Admin2026!')}
-              className="px-2.5 py-1.5 bg-navy-50 hover:bg-navy-100 dark:bg-navy-800 dark:hover:bg-navy-750 border border-navy-200 dark:border-navy-700 rounded-lg text-left text-[11px] transition-colors"
-            >
-              <div className="font-bold text-navy-950 dark:text-white">Admin</div>
-              <div className="text-[9px] text-navy-600 dark:text-slate-400">SuperUser</div>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleQuickLogin('admin@nubimart.com', 'Admin2026!')}
+                className="px-2.5 py-1.5 bg-navy-50 hover:bg-navy-100 dark:bg-navy-800 dark:hover:bg-navy-750 border border-navy-200 dark:border-navy-700 rounded-lg text-left text-[11px] transition-colors"
+              >
+                <div className="font-bold text-navy-950 dark:text-white">Admin</div>
+                <div className="text-[9px] text-navy-600 dark:text-slate-400">SuperUser</div>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="text-center text-xs text-slate-500 dark:text-slate-400">
           Don&apos;t have an account yet?{' '}

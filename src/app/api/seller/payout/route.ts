@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
-import { getSession } from '@/lib/auth/jwt';
+import { requireVerifiedSeller } from '@/lib/auth/session';
 import { z } from 'zod';
 
 const payoutSchema = z.object({
@@ -9,18 +9,12 @@ const payoutSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await getSession();
-    if (!session || (session.role !== 'SELLER' && session.role !== 'ADMIN')) {
-      return NextResponse.json({ error: 'Unauthorized: Seller account required' }, { status: 403 });
+    const auth = await requireVerifiedSeller();
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const seller = await prisma.sellerProfile.findUnique({
-      where: { userId: session.userId },
-    });
-
-    if (!seller) {
-      return NextResponse.json({ error: 'Seller profile not found' }, { status: 404 });
-    }
+    const seller = auth.user.sellerProfile!;
 
     const body = await req.json();
     const result = payoutSchema.safeParse(body);
@@ -41,14 +35,22 @@ export async function POST(req: Request) {
       );
     }
 
-    // Atomic transaction: Deduct balance and record payout request
+    // Atomic conditional deduction prevents negative balances on concurrent requests
     const payout = await prisma.$transaction(async (tx) => {
-      await tx.sellerProfile.update({
-        where: { id: seller.id },
+      const updated = await tx.sellerProfile.updateMany({
+        where: {
+          id: seller.id,
+          verificationStatus: 'VERIFIED',
+          walletBalance: { gte: amount },
+        },
         data: {
-          walletBalance: seller.walletBalance - amount,
+          walletBalance: { decrement: amount },
         },
       });
+
+      if (updated.count === 0) {
+        throw new Error('INSUFFICIENT_FUNDS');
+      }
 
       return tx.sellerPayout.create({
         data: {
@@ -66,7 +68,13 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ success: true, payout });
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.message === 'INSUFFICIENT_FUNDS') {
+      return NextResponse.json(
+        { error: 'Insufficient wallet balance or unverified account.' },
+        { status: 400 }
+      );
+    }
     console.error('Payout request error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

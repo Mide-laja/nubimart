@@ -30,20 +30,26 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderPagePro
   let order: any = null;
   if (queryOrderId) {
     try {
-      order = await prisma.order.findFirst({
+      order = await prisma.order.findUnique({
         where: {
-          orderNumber: {
-            contains: queryOrderId.trim(),
-          },
+          orderNumber: queryOrderId.trim().toUpperCase(),
         },
-        include: {
-          orderItems: true,
+        select: {
+          orderNumber: true,
+          status: true,
           fulfillmentOrders: {
-            include: {
-              store: true,
+            select: {
               shipment: {
-                include: {
+                select: {
+                  carrier: true,
+                  trackingNumber: true,
                   events: {
+                    select: {
+                      status: true,
+                      location: true,
+                      description: true,
+                      timestamp: true,
+                    },
                     orderBy: { timestamp: 'desc' },
                   },
                 },

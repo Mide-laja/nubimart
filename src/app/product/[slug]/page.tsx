@@ -23,7 +23,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       inventories: {
         include: { warehouse: true },
       },
-      store: true,
+      store: {
+        include: {
+          sellerProfile: {
+            select: {
+              verificationStatus: true,
+              user: { select: { status: true } },
+            },
+          },
+        },
+      },
       category: true,
       reviews: {
         include: { user: { select: { name: true } } },
@@ -32,16 +41,29 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     },
   });
 
-  if (!product) {
+  if (
+    !product ||
+    product.status !== 'APPROVED' ||
+    !product.store.isActive ||
+    product.store.sellerProfile.verificationStatus !== 'VERIFIED' ||
+    product.store.sellerProfile.user.status !== 'ACTIVE'
+  ) {
     notFound();
   }
 
-  // Fetch related products in the same category
+  // Fetch related products in the same category (only active verified stores)
   const relatedProducts = await prisma.product.findMany({
     where: {
       categoryId: product.categoryId,
       id: { not: product.id },
       status: 'APPROVED',
+      store: {
+        isActive: true,
+        sellerProfile: {
+          verificationStatus: 'VERIFIED',
+          user: { status: 'ACTIVE' },
+        },
+      },
     },
     take: 4,
     include: {

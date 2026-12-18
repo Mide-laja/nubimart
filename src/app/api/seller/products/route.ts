@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
-import { getSession } from '@/lib/auth/jwt';
+import { requireVerifiedSeller } from '@/lib/auth/session';
 import { slugify } from '@/lib/utils/formatters';
 import { z } from 'zod';
 
@@ -19,19 +19,13 @@ const createProductSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await getSession();
-    if (!session || (session.role !== 'SELLER' && session.role !== 'ADMIN')) {
-      return NextResponse.json({ error: 'Unauthorized: Seller account required' }, { status: 403 });
+    const auth = await requireVerifiedSeller();
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const seller = await prisma.sellerProfile.findUnique({
-      where: { userId: session.userId },
-      include: { store: true },
-    });
-
-    if (!seller || !seller.store) {
-      return NextResponse.json({ error: 'Seller store profile not found' }, { status: 404 });
-    }
+    const seller = auth.user.sellerProfile!;
+    const store = seller.store!;
 
     const body = await req.json();
     const result = createProductSchema.safeParse(body);
@@ -44,16 +38,30 @@ export async function POST(req: Request) {
     }
 
     const data = result.data;
+    if (data.salePrice !== undefined && data.salePrice >= data.basePrice) {
+      return NextResponse.json(
+        { error: 'Sale price must be lower than the base price.' },
+        { status: 400 }
+      );
+    }
+
+    const category = await prisma.category.findUnique({
+      where: { id: data.categoryId },
+      select: { id: true },
+    });
+    if (!category) {
+      return NextResponse.json({ error: 'Selected category does not exist.' }, { status: 400 });
+    }
+
     const baseSlug = slugify(data.name);
     const slug = `${baseSlug}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    // Get default warehouse
     const warehouse = await prisma.warehouse.findFirst();
 
     const product = await prisma.product.create({
       data: {
-        storeId: seller.store.id,
-        categoryId: data.categoryId,
+        storeId: store.id,
+        categoryId: category.id,
         name: data.name,
         slug,
         summary: data.summary,
@@ -62,7 +70,7 @@ export async function POST(req: Request) {
         basePrice: data.basePrice,
         salePrice: data.salePrice || null,
         sku: data.sku.toUpperCase(),
-        status: 'APPROVED', // Or PENDING_APPROVAL based on policy
+        status: 'APPROVED',
         images: {
           create: {
             url: data.imageUrl,

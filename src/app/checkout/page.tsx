@@ -24,16 +24,17 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotal, clearCart, itemsByStore } = useCart();
   const { formatPrice, currentCountry } = useCurrency();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
-  const [fullName, setFullName] = useState(user?.name || 'Sophia Kensington');
-  const [phone, setPhone] = useState('+1 (555) 234-5678');
-  const [street, setStreet] = useState('742 Evergreen Terrace');
-  const [apartment, setApartment] = useState('Apt 4B');
-  const [city, setCity] = useState('Springfield');
-  const [state, setState] = useState('OR');
-  const [postalCode, setPostalCode] = useState('97477');
+  const [fullName, setFullName] = useState(user?.name || '');
+  const [phone, setPhone] = useState('');
+  const [street, setStreet] = useState('');
+  const [apartment, setApartment] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [postalCode, setPostalCode] = useState('');
   const [countryCode, setCountryCode] = useState(currentCountry.code);
+  const [couponCode, setCouponCode] = useState('');
 
   const [paymentMethod, setPaymentMethod] = useState<'TEST_GATEWAY' | 'PAYSTACK' | 'FLUTTERWAVE' | 'STRIPE'>('TEST_GATEWAY');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -79,7 +80,7 @@ export default function CheckoutPage() {
           countryCode,
         },
         paymentMethod,
-        couponCode: 'WELCOME10', // Auto-apply for demo benefit if eligible
+        couponCode: couponCode.trim() || undefined,
       };
 
       const res = await fetch('/api/checkout/create-order', {
@@ -120,6 +121,33 @@ export default function CheckoutPage() {
           <span>Vendors: {numberOfSellers}</span>
         </div>
       </div>
+
+      {!authLoading && !isAuthenticated && (
+        <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-amber-950 dark:text-amber-100">
+              Sign In Required to Place an Order
+            </h2>
+            <p className="text-xs text-amber-800 dark:text-amber-300">
+              Please sign in or create a customer account so your order and private delivery details are securely tied to your profile.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/login"
+              className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold"
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/register"
+              className="px-4 py-2 rounded-xl bg-white dark:bg-[#151a10] border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-bold"
+            >
+              Create Account
+            </Link>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
@@ -218,11 +246,20 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* 2. Payment Gateway Selection */}
+            {/* 2. Payment Gateway Selection (Sandbox / Non-Live Mode) */}
             <div className="bg-white dark:bg-[#151a10] rounded-2xl border border-slate-200/80 dark:border-[#262f17] p-6 shadow-sm space-y-4">
-              <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-[#262f17]">
-                <CreditCard className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">2. Select Payment Gateway</h3>
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#262f17]">
+                <div className="flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">2. Payment Mode</h3>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                  TEST / SANDBOX MODE
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200">
+                Live card & bank settlements are not active in this testing release. Use the sandbox mode below—no real money will be charged.
               </div>
 
               <div className="space-y-3">
@@ -244,86 +281,27 @@ export default function CheckoutPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-slate-900 dark:text-white">
-                        NUBIMART Instant Escrow Sandbox
+                        NUBIMART Escrow Sandbox (Test Mode)
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-brand-100 dark:bg-[#1f2614] text-brand-800 dark:text-brand-300 text-[10px] font-bold">
-                        RECOMMENDED FOR TEST
+                        ACTIVE FOR TESTING
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Simulates instant escrow payment confirmation without requiring live banking cards. Creates real database order records and vendor sub-orders.
+                      Creates a sandbox order and seller sub-orders without charging real funds or triggering live payouts.
                     </p>
                   </div>
                 </label>
 
-                {/* Paystack */}
-                <label
-                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
-                    paymentMethod === 'PAYSTACK'
-                      ? 'border-brand-600 dark:border-brand-500 bg-brand-50/40 dark:bg-[#1a2512] ring-1 ring-brand-500'
-                      : 'border-slate-200 dark:border-[#262f17] hover:border-slate-300 dark:hover:border-brand-500 bg-white dark:bg-[#151a10]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'PAYSTACK'}
-                    onChange={() => setPaymentMethod('PAYSTACK')}
-                    className="mt-1 text-brand-600"
-                  />
-                  <div>
-                    <div className="text-sm font-bold text-slate-900 dark:text-white">Paystack (African Markets & Cards)</div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Supports Naira (NGN), Ghanaian Cedi (GHS), Kenyan Shilling (KES), cards, USSD, and bank transfers.
-                    </p>
+                {/* Unconfigured Live Gateways (Disabled until real API/webhooks configured) */}
+                <div className="p-4 rounded-xl border border-slate-200/70 dark:border-[#262f17] bg-slate-50/70 dark:bg-[#11150d] opacity-65 space-y-2 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="font-bold text-slate-700 dark:text-slate-300">
+                    Paystack / Flutterwave / Stripe — Live Gateways Unavailable in Sandbox
                   </div>
-                </label>
-
-                {/* Flutterwave */}
-                <label
-                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
-                    paymentMethod === 'FLUTTERWAVE'
-                      ? 'border-brand-600 dark:border-brand-500 bg-brand-50/40 dark:bg-[#1a2512] ring-1 ring-brand-500'
-                      : 'border-slate-200 dark:border-[#262f17] hover:border-slate-300 dark:hover:border-brand-500 bg-white dark:bg-[#151a10]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'FLUTTERWAVE'}
-                    onChange={() => setPaymentMethod('FLUTTERWAVE')}
-                    className="mt-1 text-brand-600"
-                  />
-                  <div>
-                    <div className="text-sm font-bold text-slate-900 dark:text-white">Flutterwave (Pan-African & Global)</div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Accepts mobile money (M-Pesa, MTN, Airtel) and cross-border debit/credit cards.
-                    </p>
-                  </div>
-                </label>
-
-                {/* Stripe */}
-                <label
-                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
-                    paymentMethod === 'STRIPE'
-                      ? 'border-brand-600 dark:border-brand-500 bg-brand-50/40 dark:bg-[#1a2512] ring-1 ring-brand-500'
-                      : 'border-slate-200 dark:border-[#262f17] hover:border-slate-300 dark:hover:border-brand-500 bg-white dark:bg-[#151a10]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'STRIPE'}
-                    onChange={() => setPaymentMethod('STRIPE')}
-                    className="mt-1 text-brand-600"
-                  />
-                  <div>
-                    <div className="text-sm font-bold text-slate-900 dark:text-white">Stripe (USD, EUR, GBP & International Cards)</div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Supports Visa, Mastercard, American Express, Apple Pay, and Google Pay.
-                    </p>
-                  </div>
-                </label>
+                  <p>
+                    External live gateway webhooks and API keys are not connected yet. Live charges are disabled to protect testers.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -380,6 +358,13 @@ export default function CheckoutPage() {
                   <span>Taxes & Duties</span>
                   <span className="font-bold text-slate-900 dark:text-white">{formatPrice(estimatedTax)}</span>
                 </div>
+                <Input
+                  label="Promo / Coupon Code (Optional)"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value)}
+                  placeholder="e.g. WELCOME10"
+                />
+
                 <div className="pt-3 border-t border-slate-100 dark:border-[#262f17] flex justify-between items-baseline">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">Total Payable</span>
                   <span className="text-2xl font-black text-slate-900 dark:text-white">{formatPrice(grandTotal)}</span>
@@ -393,13 +378,14 @@ export default function CheckoutPage() {
                 size="lg"
                 className="w-full"
                 isLoading={isSubmitting}
+                disabled={!isAuthenticated}
                 icon={<Lock className="w-4 h-4" />}
               >
-                Place Order & Pay {formatPrice(grandTotal)}
+                Place Sandbox Order ({formatPrice(grandTotal)})
               </Button>
 
               <div className="text-center text-[11px] text-slate-400 dark:text-slate-500">
-                Funds held in escrow &bull; 14-day dispute guarantee
+                Sandbox test order &bull; No real payment charged
               </div>
             </div>
           </div>

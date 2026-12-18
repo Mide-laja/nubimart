@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
 import { hashPassword, signToken, getSessionCookieOptions } from '@/lib/auth/jwt';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { z } from 'zod';
 
 const registerSchema = z.object({
@@ -12,6 +13,9 @@ const registerSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const rateLimited = enforceRateLimit(req, 'auth_register', 10, 15 * 60 * 1000);
+    if (rateLimited) return rateLimited;
+
     const body = await req.json();
     const result = registerSchema.safeParse(body);
 

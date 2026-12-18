@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth/jwt';
+import { getActiveUserFromSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db/prisma';
 import {
   User,
@@ -20,13 +20,13 @@ import { Badge } from '@/components/ui/Badge';
 export const revalidate = 0;
 
 export default async function CustomerAccountPage() {
-  const session = await getSession();
-  if (!session) {
+  const auth = await getActiveUserFromSession();
+  if (!auth.ok) {
     redirect('/login');
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: session.userId },
+    where: { id: auth.user.id },
     include: {
       addresses: true,
       orders: {
